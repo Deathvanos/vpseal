@@ -195,7 +195,7 @@ sudo sshd -t && sudo systemctl reload ssh
 sudo install -m 644 host/fail2ban/filter.d/*.conf /etc/fail2ban/filter.d/
 sudo install -m 644 host/fail2ban/jail.d/*.local /etc/fail2ban/jail.d/
 sudo install -D -m 644 host/fail2ban/after-docker.conf /etc/systemd/system/fail2ban.service.d/after-docker.conf
-printf '[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 <ADMIN_IPS, space-separated>\n' \
+printf '[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 <ADMIN_IPS and FAIL2BAN_IGNORE_IPS, space-separated>\n' \
   | sudo tee /etc/fail2ban/jail.d/01-vpseal-ignoreip.local
 sudo systemctl daemon-reload && sudo systemctl enable --now fail2ban && sudo systemctl restart fail2ban
 ```
@@ -267,7 +267,8 @@ Clone each website into `/srv/website/<name>` and follow its README.
 |---|---|---|
 | `ADMIN_DOMAIN` | `admin.example.com` | admin pages are `<tool>.ADMIN_DOMAIN` |
 | `ACME_EMAIL` | `you@example.com` | Let's Encrypt account (expiry notices) |
-| `ADMIN_IPS` | `10.8.0.0/24` | sources allowed on admin pages (VPN; optionally a **fixed** home IP as fallback, never a mobile IP) |
+| `ADMIN_IPS` | `10.8.0.0/24` | sources allowed on admin pages (VPN; optionally a **fixed** home IP as fallback, never a mobile IP), never banned by fail2ban |
+| `FAIL2BAN_IGNORE_IPS` | `203.0.113.10` | extra IPs fail2ban never bans (e.g. your home connection when testing `/.env`-like paths); **no** admin access. Optional. After a change: `sudo scripts/init-host.sh` |
 | `BASICAUTH_USERS` | `'admin:$2y$12$…'` | `htpasswd -nbBC 12 admin 'password'`, **single quotes** required |
 
 ### Shared middlewares

@@ -90,12 +90,15 @@ done
 for f in "$HOST"/fail2ban/jail.d/*.local; do
     install_file "$f" "/etc/fail2ban/jail.d/$(basename "$f")" 644 && f2b_changed=1
 done
-# Whitelist = admin IPs from /srv/vpseal/.env
+# Whitelist = ADMIN_IPS + FAIL2BAN_IGNORE_IPS from /srv/vpseal/.env
 if [[ -f "$INFRA/.env" ]]; then
     chmod 600 "$INFRA/.env"
-    ips=$(sed -n "s/^ADMIN_IPS=//p" "$INFRA/.env" | tr -d "\"'" | tr ',' ' ')
+    env_list() { sed -n "s/^$1=//p" "$INFRA/.env" | tr -d "\"' " | tr ',' ' '; }
+    ips="$(env_list ADMIN_IPS) $(env_list FAIL2BAN_IGNORE_IPS)"
+    ips=$(echo $ips)   # collapse spaces
     tmp=$(mktemp)
     printf '[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 %s\n' "$ips" > "$tmp"
+    echo "   fail2ban never bans: ${ips:-(nothing besides localhost)}"
     install_file "$tmp" /etc/fail2ban/jail.d/01-vpseal-ignoreip.local 644 && f2b_changed=1
     rm -f "$tmp"
 else
