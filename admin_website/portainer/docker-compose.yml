@@ -6,7 +6,7 @@
 #   docker compose --env-file /srv/vpseal/.env up -d   ...   docker compose down
 services:
   portainer:
-    image: portainer/portainer-ce:2.39.9-alpine
+    image: portainer/portainer-ce:2.45.4-alpine
     container_name: portainer
     restart: "no"   # not restarted at boot: start it on demand
     security_opt:
