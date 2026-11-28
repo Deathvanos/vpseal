@@ -1,0 +1,18 @@
+# Server-specific secrets and settings (see *.env.example)
+.env
+*.env
+!*.env.example
+
+# Runtime data lives in /var/vpseal, never here
+letsencrypt/
+logs/
+data/
+*.log
+*.gpg
+*.asc
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

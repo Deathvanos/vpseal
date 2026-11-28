@@ -1,0 +1,31 @@
+# OPTIONAL — container management: https://portainer.<ADMIN_DOMAIN>
+# Start:  docker compose --env-file /srv/vpseal/.env up -d
+#
+# Portainer needs FULL Docker API access (that is its job): whoever controls it is root on the host.
+# It is only reachable through the VPN (ip-whitelist) + its own login. Best practice: start it only when needed,
+#   docker compose --env-file /srv/vpseal/.env up -d   ...   docker compose down
+services:
+  portainer:
+    image: portainer/portainer-ce:2.39.9-alpine
+    container_name: portainer
+    restart: "no"   # not restarted at boot: start it on demand
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/vpseal/data/portainer:/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=admin"
+      - "traefik.http.routers.portainer.rule=Host(`portainer.${ADMIN_DOMAIN:?missing in /srv/vpseal/.env}`)"
+      - "traefik.http.routers.portainer.entrypoints=websecure"
+      - "traefik.http.routers.portainer.tls.certresolver=le"
+      # No BasicAuth: Portainer has its own login
+      - "traefik.http.routers.portainer.middlewares=ip-whitelist,blocked-paths,rate-limit,no-robots,secure-headers,no-cache"
+      - "traefik.http.services.portainer.loadbalancer.server.port=9000"
+    networks:
+      - admin
+
+networks:
+  admin:
+    external: true

@@ -1,0 +1,12 @@
+[traefik]
+enabled  = true
+filter   = traefik
+logpath  = /var/vpseal/log/traefik/access.log
+backend  = auto
+maxretry = 20
+findtime = 5m
+bantime  = 1h
+# Traefik runs in Docker: traffic to containers goes through the FORWARD chain, not INPUT.
+# Bans must go into DOCKER-USER, otherwise they are logged but have no effect.
+# protocol=all: also blocks HTTP/3 (443/udp).
+banaction = iptables-allports[name=traefik, chain="DOCKER-USER", protocol="all"]

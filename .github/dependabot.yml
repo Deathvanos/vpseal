@@ -1,0 +1,15 @@
+# Dependabot: opens ONE pull request per month when newer image versions exist
+# (minor/major upgrades; patch releases of "minor" tags are pulled weekly by scripts/update.sh).
+# Review the release notes, merge, then deploy (.\deploy.ps1 vpseal).
+version: 2
+updates:
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/traefik"
+      - "/errors"
+      - "/admin_website/*"
+    schedule:
+      interval: "monthly"
+    groups:
+      docker-images:
+        patterns: ["*"]

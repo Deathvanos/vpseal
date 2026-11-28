@@ -1,0 +1,6 @@
+# Installed as /etc/cron.d/vpseal-backup (only once scripts/backup.env exists)
+# This replaces "crontab -e": system cron files live in git, each repo installs its own.
+# Every Sunday at 03:30 (weekly backup)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 3 * * 0 root /srv/vpseal/scripts/backup.sh >> /var/vpseal/log/backup.log 2>&1

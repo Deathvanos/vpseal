@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>500 — Internal Server Error</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0c0f;
+      --surface: #111318;
+      --border: #1e2229;
+      --accent: #ef4444;
+      --accent-dim: rgba(239, 68, 68, 0.08);
+      --text: #e2e8f0;
+      --text-muted: #4a5568;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(239,68,68,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(239,68,68,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(239,68,68,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 640px;
+      width: 90%;
+      padding: 48px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent);
+      box-shadow: 0 0 60px rgba(239,68,68,0.05), 0 20px 60px rgba(0,0,0,0.4);
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 36px;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%       { transform: scale(1.4); opacity: 0.6; }
+    }
+
+    .code {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(80px, 15vw, 120px);
+      font-weight: 800;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(239,68,68,0.3);
+      line-height: 1;
+      margin-bottom: 4px;
+      letter-spacing: -4px;
+      user-select: none;
+    }
+
+    .title {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    .desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      margin-bottom: 36px;
+    }
+
+    .terminal {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.8;
+    }
+
+    .terminal .prompt { color: var(--accent); }
+    .terminal .path   { color: #718096; }
+    .terminal .output { color: #ef4444; }
+    .terminal .info   { color: #4a5568; }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.05em;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .footer {
+      margin-top: 36px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="status-bar">
+      <div class="dot"></div>
+      <span id="host"></span>
+      <span style="margin-left:auto">HTTP 500</span>
+    </div>
+
+    <div class="code">500</div>
+    <div class="title">Erreur serveur</div>
+    <p class="desc">
+      Une erreur interne s'est produite côté serveur.<br>
+      Le problème est de notre côté — réessayez dans quelques instants.
+    </p>
+
+    <div class="terminal">
+      <div><span class="prompt">$</span> <span class="path">GET</span> {{ .RequestURI }}</div>
+      <div><span class="output">→ 500 Internal Server Error — unexpected condition</span></div>
+      <div class="info">→ check: docker logs &lt;container&gt;</div>
+    </div>
+
+    <div class="actions">
+      <a href="javascript:location.reload()" class="btn btn-primary">↻ Réessayer</a>
+      <a href="/" class="btn">↩ Accueil</a>
+    </div>
+
+    <div class="footer">
+      <span>cm-lab.online</span>
+      <span id="ts"></span>
+    </div>
+  </div>
+  <script>
+    document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19) + ' UTC';
+  </script>
+  <script>document.getElementById('host').textContent = location.hostname.toUpperCase();</script>
+</body>
+</html>
