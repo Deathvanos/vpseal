@@ -1,0 +1,5 @@
+# Installed as /etc/cron.d/vpseal-update
+# Every Monday at 04:00: pull the patch releases of the Docker images (see scripts/update.sh)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 4 * * 1 root /srv/vpseal/scripts/update.sh >> /var/vpseal/log/update.log 2>&1

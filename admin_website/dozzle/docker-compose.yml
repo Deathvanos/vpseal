@@ -1,0 +1,29 @@
+# OPTIONAL — container logs: https://dozzle.<ADMIN_DOMAIN>
+# Start:  docker compose --env-file /srv/vpseal/.env up -d
+services:
+  dozzle:
+    image: amir20/dozzle:v11.5
+    container_name: dozzle
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Read-only Docker API through the socket proxy (no docker.sock mounted)
+      DOCKER_HOST: tcp://socket-proxy:2375
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=admin"
+      - "traefik.http.routers.dozzle.rule=Host(`dozzle.${ADMIN_DOMAIN:?missing in /srv/vpseal/.env}`)"
+      - "traefik.http.routers.dozzle.entrypoints=websecure"
+      - "traefik.http.routers.dozzle.tls.certresolver=le"
+      - "traefik.http.routers.dozzle.middlewares=ip-whitelist,blocked-paths,rate-limit,no-robots,secure-headers,no-cache,auth"
+      - "traefik.http.services.dozzle.loadbalancer.server.port=8080"
+    networks:
+      - admin
+      - socket
+
+networks:
+  admin:
+    external: true
+  socket:
+    external: true

@@ -1,0 +1,15 @@
+// Installed as /etc/apt/apt.conf.d/52vpseal-unattended-upgrades
+// Debian security updates install themselves every day (unattended-upgrades).
+// Some of them (kernel, libc, systemd...) only take effect after a reboot: reboot automatically,
+// at night, ONLY when an update requires it (/var/run/reboot-required exists).
+// Downtime: about 1 minute. Containers, WireGuard, the Docker firewall and the photobooth tmpfs
+// all come back by themselves (portainer stays stopped: it is on demand).
+//
+// Night schedule:  Sun 03:30 backup | Mon 04:00 image patches | 04:30 reboot if required
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+
+// Remove unused kernels and dependencies (small disk)
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

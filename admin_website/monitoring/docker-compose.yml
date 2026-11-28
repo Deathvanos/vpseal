@@ -1,0 +1,75 @@
+# OPTIONAL — metrics: https://prometheus.<ADMIN_DOMAIN> / https://grafana.<ADMIN_DOMAIN>
+# Start:  docker compose --env-file /srv/vpseal/.env up -d
+# Data in /var/vpseal/data/{prometheus,grafana} (owners 65534 and 472, created by init-host.sh)
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - /var/vpseal/data/prometheus:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+      - "--storage.tsdb.retention.size=500MB"
+    networks:
+      - admin
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=admin"
+      - "traefik.http.routers.prometheus.rule=Host(`prometheus.${ADMIN_DOMAIN:?missing in /srv/vpseal/.env}`)"
+      - "traefik.http.routers.prometheus.entrypoints=websecure"
+      - "traefik.http.routers.prometheus.tls.certresolver=le"
+      - "traefik.http.routers.prometheus.middlewares=ip-whitelist,blocked-paths,rate-limit,no-robots,secure-headers,no-cache,auth"
+      - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
+
+  grafana:
+    image: grafana/grafana:13.3
+    container_name: grafana
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /var/vpseal/data/grafana:/var/lib/grafana
+    networks:
+      - admin
+    environment:
+      - GF_ALERTING_ENABLED=false
+      - GF_UNIFIED_ALERTING_ENABLED=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=admin"
+      - "traefik.http.routers.grafana.rule=Host(`grafana.${ADMIN_DOMAIN:?missing in /srv/vpseal/.env}`)"
+      - "traefik.http.routers.grafana.entrypoints=websecure"
+      - "traefik.http.routers.grafana.tls.certresolver=le"
+      # No BasicAuth: Grafana has its own login (change admin/admin on first login!)
+      - "traefik.http.routers.grafana.middlewares=ip-whitelist,blocked-paths,rate-limit,no-robots,secure-headers,no-cache"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: node-exporter
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro,rslave
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/host/root"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    networks:
+      - admin
+
+networks:
+  admin:
+    external: true

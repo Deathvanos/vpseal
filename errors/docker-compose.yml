@@ -1,0 +1,33 @@
+# REQUIRED — custom error pages. Websites use the "errors@docker" middleware defined here:
+# if this container is down, those websites are not served.
+# Start:  docker compose up -d
+services:
+  error-pages:
+    image: nginx:1.31-alpine
+    container_name: errors
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      # Catch-all router for unknown hosts (Traefik v3 syntax)
+      - "traefik.http.routers.errors.rule=HostRegexp(`.+`)"
+      - "traefik.http.routers.errors.priority=1"
+      - "traefik.http.routers.errors.entrypoints=websecure"
+      - "traefik.http.routers.errors.tls=true"
+      - "traefik.http.routers.errors.middlewares=errors"
+      # "errors" middleware (websites reference it as errors@docker)
+      - "traefik.http.middlewares.errors.errors.status=403-404,429,500,502"
+      - "traefik.http.middlewares.errors.errors.service=error-service"
+      - "traefik.http.middlewares.errors.errors.query=/{status}.html"
+      - "traefik.http.services.error-service.loadbalancer.server.port=80"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

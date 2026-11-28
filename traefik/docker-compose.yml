@@ -1,0 +1,131 @@
+# REQUIRED — reverse proxy + shared middlewares used by every website.
+# Start:  docker compose --env-file /srv/vpseal/.env up -d
+services:
+  # Read-only filter in front of the Docker API: Traefik and Dozzle can list containers
+  # and read logs/events, but cannot create, modify or delete anything.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: socket-proxy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      CONTAINERS: 1   # list / inspect containers, read logs (Traefik, Dozzle)
+      EVENTS: 1       # container start/stop events
+      INFO: 1         # Dozzle
+      PING: 1
+      VERSION: 1
+      POST: 0         # no write access at all
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - socket        # internal network: unreachable from the Internet and from websites
+
+  traefik:
+    image: traefik:v3.8
+    container_name: traefik
+    restart: unless-stopped
+    depends_on:
+      - socket-proxy
+    security_opt:
+      - no-new-privileges:true
+    command:
+      # ---- global
+      - "--log.level=INFO"
+      - "--global.sendanonymoususage=false"
+      - "--global.checknewversion=false"
+      # ---- entrypoints
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      # ---- HTTP → HTTPS redirect (global)
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      # ---- HTTP/3 (requires port 443/udp, published below)
+      - "--entrypoints.websecure.http3=true"
+      # ---- Reject dangerous encoded characters in paths (RFC 3986)
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedSlash=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedBackSlash=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedNullCharacter=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedSemicolon=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedPercent=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedQuestionMark=false"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedHash=false"
+      # ---- Docker provider, through the read-only socket proxy
+      - "--providers.docker=true"
+      - "--providers.docker.endpoint=tcp://socket-proxy:2375"
+      - "--providers.docker.exposedbydefault=false"
+      # ---- ACME (Let's Encrypt)
+      - "--certificatesresolvers.le.acme.email=${ACME_EMAIL:?missing in /srv/vpseal/.env}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+      - "--certificatesresolvers.le.acme.httpchallenge=true"
+      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"
+      #- "--certificatesresolvers.le.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory" # testing
+      # ---- dashboard
+      - "--api.dashboard=true"
+      # ---- access log -> /var/vpseal/log/traefik/access.log (read by fail2ban, rotated by logrotate)
+      - "--accesslog=true"
+      - "--accesslog.filepath=/logs/access.log"
+      # ---- Prometheus metrics (admin network only: port not published)
+      - "--metrics.prometheus=true"
+      - "--metrics.prometheus.entrypoint=metrics"
+      - "--entrypoints.metrics.address=:8082"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3 (QUIC)
+    volumes:
+      - /var/vpseal/data/traefik:/letsencrypt
+      - /var/vpseal/log/traefik:/logs
+    labels:
+      - "traefik.enable=true"
+
+      # ======== Shared middlewares (used by the /srv/website/* projects) ========
+
+      # -------- Security headers
+      - "traefik.http.middlewares.secure-headers.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.secure-headers.headers.frameDeny=true"
+      - "traefik.http.middlewares.secure-headers.headers.forceSTSHeader=true"
+      - "traefik.http.middlewares.secure-headers.headers.referrerPolicy=strict-origin-when-cross-origin"
+      - "traefik.http.middlewares.secure-headers.headers.stsIncludeSubdomains=true"
+      - "traefik.http.middlewares.secure-headers.headers.stsPreload=true"
+      - "traefik.http.middlewares.secure-headers.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.secure-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+      # -------- Public cache for static websites (kept out of secure-headers: never on admin pages)
+      - "traefik.http.middlewares.static-cache.headers.customResponseHeaders.Cache-Control=public, max-age=3600"
+      # -------- Admin pages: no cache
+      - "traefik.http.middlewares.no-cache.headers.customResponseHeaders.Cache-Control=no-store"
+      # -------- IP allowlist (ADMIN_IPS)
+      - "traefik.http.middlewares.ip-whitelist.ipallowlist.sourcerange=${ADMIN_IPS:?missing in /srv/vpseal/.env}"
+      # -------- BasicAuth (BASICAUTH_USERS)
+      - "traefik.http.middlewares.auth.basicauth.users=${BASICAUTH_USERS:?missing in /srv/vpseal/.env}"
+      # -------- Block common malicious paths (the regex is matched against the FULL URL)
+      - "traefik.http.middlewares.blocked-paths.redirectregex.regex=(?i)^https?://[^/]+/(\\.git|\\.env|vendor|wp-admin|wp-login|phpmyadmin|server-status|config|debug)(/.*)?$"
+      - "traefik.http.middlewares.blocked-paths.redirectregex.replacement=/"
+      - "traefik.http.middlewares.blocked-paths.redirectregex.permanent=false"
+      # -------- Rate limit
+      - "traefik.http.middlewares.rate-limit.ratelimit.average=10"
+      - "traefik.http.middlewares.rate-limit.ratelimit.burst=20"
+      - "traefik.http.middlewares.rate-limit.ratelimit.sourcecriterion.ipstrategy.depth=1"
+      # -------- No indexing (admin pages)
+      - "traefik.http.middlewares.no-robots.headers.customResponseHeaders.X-Robots-Tag=noindex,nofollow,noarchive,nosnippet"
+      # -------- Gzip/Brotli compression
+      - "traefik.http.middlewares.compress.compress=true"
+
+      # ======== Traefik dashboard ========
+      - "traefik.http.routers.traefik.rule=Host(`traefik.${ADMIN_DOMAIN:?missing in /srv/vpseal/.env}`)"
+      - "traefik.http.routers.traefik.entrypoints=websecure"
+      - "traefik.http.routers.traefik.tls.certresolver=le"
+      - "traefik.http.routers.traefik.service=api@internal"
+      - "traefik.http.routers.traefik.middlewares=ip-whitelist,rate-limit,blocked-paths,secure-headers,no-cache,no-robots,auth"
+    networks:
+      - proxy
+      - admin
+      - socket
+
+networks:
+  proxy:
+    external: true
+  admin:
+    external: true
+  socket:
+    external: true

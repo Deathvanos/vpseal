@@ -1,0 +1,14 @@
+# Installed as /etc/systemd/system/vpseal-docker-firewall.service
+# Re-applies the Docker firewall each time Docker starts (boot, restart).
+[Unit]
+Description=Only expose Traefik (80/443) from the Internet to Docker containers
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/vpseal-docker-firewall
+
+[Install]
+WantedBy=docker.service
