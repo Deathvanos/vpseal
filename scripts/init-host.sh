@@ -117,4 +117,4 @@ say "Automatic security updates + night reboot when required"
 dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null
 install_file "$HOST/apt/52vpseal-unattended-upgrades" /etc/apt/apt.conf.d/52vpseal-unattended-upgrades 644 || true
 
-say "Done. Next: sudo $INFRA/host/wireguard/setup.sh, then $INFRA/scripts/up.sh --admin"
+say "Done. Next: sudo $INFRA/host/wireguard/setup.sh, then $INFRA/scripts/up.sh"

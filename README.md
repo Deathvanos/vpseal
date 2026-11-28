@@ -213,7 +213,9 @@ so a new admin tool needs no DNS change.
 ### 8. Start the services
 
 ```bash
-scripts/up.sh --admin      # core (socket proxy + traefik + errors) + admin tools except portainer
+scripts/up.sh                     # core only: socket proxy + traefik + errors (recommended on 1 GB RAM)
+scripts/up.sh --admin dozzle       # core + only the admin tools you name
+scripts/up.sh --admin              # core + every admin tool except portainer
 ```
 Or by hand, in this order:
 ```bash
@@ -225,7 +227,9 @@ cd /srv/vpseal/admin_website/monitoring && docker compose --env-file /srv/vpseal
 **Why this order:** Traefik first (it owns the shared middlewares and the certificates), then the error
 pages (websites depend on `errors@docker`), then admin tools and websites in any order.
 
-Grafana: change the default `admin/admin` password on first login.
+Admin tools are **optional and off by default**: on a 1 GB RAM server, Prometheus + Grafana alone take
+250-450 MB. Start them only when you need them, and stop them afterwards (`docker compose down` in their
+folder). Grafana: change the default `admin/admin` password on first login.
 
 ### 9. Backup
 
@@ -294,12 +298,12 @@ minor upgrade.
 
 | Task | Command |
 |---|---|
-| Deploy a change | `git push` from your PC, then on the server `git pull && scripts/up.sh --admin` |
+| Deploy a change | `git push` from your PC, then on the server `git pull && scripts/up.sh` (add `--admin <tool>` for running admin tools) |
 | Add an admin tool | new folder `admin_website/<tool>/docker-compose.yml` (router on `<tool>.${ADMIN_DOMAIN}`, middlewares `ip-whitelist,…`), then `scripts/up.sh --admin <tool>` |
 | Remove an admin tool | `docker compose down` in its folder, delete the folder |
 | Use Portainer | `scripts/up.sh --admin portainer`, then `docker compose down` in its folder when done |
 | Add / remove a VPN device | `sudo host/wireguard/add-peer.sh <name>` / `--remove <name>` |
-| Change admin IPs or password | edit `.env`, then `scripts/up.sh --admin` and `sudo scripts/init-host.sh` (fail2ban whitelist) |
+| Change admin IPs or password | edit `.env`, then `scripts/up.sh` and `sudo scripts/init-host.sh` (fail2ban whitelist) |
 | Apply a change of `host/` | `sudo scripts/init-host.sh` (only changed files are rewritten) |
 | Patch images now | `sudo scripts/update.sh` (log: `/var/vpseal/log/update.log`) |
 | Back up now | `sudo scripts/backup.sh` (log: `/var/vpseal/log/backup.log`) |
