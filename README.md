@@ -99,6 +99,11 @@ scripts/            init-host.sh, up.sh, update.sh, backup.sh
 
 ## Installation
 
+> [!NOTE]
+> **Where to run the commands:** everything in this section runs **on the server**, in an SSH session
+> (`ssh <user>@<server>`), as your sudo user. The only exceptions are marked **💻 on your PC**
+> (exporting the backup GPG key, importing the VPN config in the WireGuard app).
+
 Each step says what it does and why. [`scripts/init-host.sh`](scripts/init-host.sh) runs steps 2 to 6 for
 you (same commands, safe to re-run); the details below let you do it, or check it, by hand.
 From step 2 on, commands are run from `/srv/vpseal`.
@@ -202,8 +207,8 @@ containers. Admin IPs are never banned.
 
 ```bash
 sudo host/wireguard/setup.sh             # wg0 = 10.8.0.1, UDP 51820, DNS for ADMIN_DOMAIN on the VPN only
-sudo host/wireguard/add-peer.sh pc       # prints the config: import it in the WireGuard app (Windows)
-sudo host/wireguard/add-peer.sh phone    # prints a QR code: scan it in the WireGuard app (Android/iOS)
+sudo host/wireguard/add-peer.sh pc       # prints the config -> 💻 paste it in the WireGuard app on your PC
+sudo host/wireguard/add-peer.sh phone    # prints a QR code  -> 📱 scan it with the WireGuard app on your phone
 ```
 **Why:** admin pages only accept `10.8.0.0/24` (`ADMIN_IPS`). From the Internet they answer 403; with the
 VPN on, they work from anywhere, whatever your IP. Only traffic to `10.8.0.0/24` goes through the VPN.
@@ -233,9 +238,14 @@ folder). Grafana: change the default `admin/admin` password on first login.
 
 ### 9. Backup
 
+💻 **On your PC**: export the public key and copy it to the server (the private key stays in your password manager)
 ```bash
-gpg --export --armor backup@example.com > backup-public.asc   # on your PC (private key stays in your password manager)
-sudo gpg --import backup-public.asc                           # on the server
+gpg --armor --export backup@example.com > backup-public.asc
+scp backup-public.asc <user>@<server>:/tmp/
+```
+On the server:
+```bash
+sudo gpg --import /tmp/backup-public.asc && rm /tmp/backup-public.asc
 sudo rclone config                                            # remote "gdrive", type drive, scope drive.file
 cp scripts/backup.env.example scripts/backup.env && chmod 600 scripts/backup.env && nano scripts/backup.env
 sudo install -m 644 host/cron/vpseal-backup /etc/cron.d/vpseal-backup     # every Sunday at 03:30
