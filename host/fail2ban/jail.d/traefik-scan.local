@@ -1,0 +1,12 @@
+[traefik-scan]
+# Fast lane for scanners: 2 requests for secret files / CMS paths in 1 hour -> banned 1 week.
+# (The general "traefik" jail still handles everything else: 20 errors in 5 min -> 1 hour.)
+enabled  = true
+filter   = traefik-scan
+logpath  = /var/vpseal/log/traefik/access.log
+backend  = auto
+maxretry = 2
+findtime = 1h
+bantime  = 7d
+# Traefik runs in Docker: ban in DOCKER-USER (see traefik.local). protocol=all also blocks HTTP/3.
+banaction = iptables-allports[name=traefik-scan, chain="DOCKER-USER", protocol="all"]

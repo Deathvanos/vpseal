@@ -84,7 +84,9 @@ say "fail2ban"
 f2b_changed=0
 install_file "$HOST/fail2ban/after-docker.conf" /etc/systemd/system/fail2ban.service.d/after-docker.conf 644 \
     && systemctl daemon-reload && f2b_changed=1
-install_file "$HOST/fail2ban/filter.d/traefik.conf" /etc/fail2ban/filter.d/traefik.conf 644 && f2b_changed=1
+for f in "$HOST"/fail2ban/filter.d/*.conf; do
+    install_file "$f" "/etc/fail2ban/filter.d/$(basename "$f")" 644 && f2b_changed=1
+done
 for f in "$HOST"/fail2ban/jail.d/*.local; do
     install_file "$f" "/etc/fail2ban/jail.d/$(basename "$f")" 644 && f2b_changed=1
 done

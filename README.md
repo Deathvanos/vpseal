@@ -192,15 +192,15 @@ sudo systemctl restart systemd-journald docker && sudo sysctl --system
 ```bash
 sudo install -m 644 host/ssh/10-vpseal-hardening.conf /etc/ssh/sshd_config.d/
 sudo sshd -t && sudo systemctl reload ssh
-sudo install -m 644 host/fail2ban/filter.d/traefik.conf /etc/fail2ban/filter.d/
+sudo install -m 644 host/fail2ban/filter.d/*.conf /etc/fail2ban/filter.d/
 sudo install -m 644 host/fail2ban/jail.d/*.local /etc/fail2ban/jail.d/
 sudo install -D -m 644 host/fail2ban/after-docker.conf /etc/systemd/system/fail2ban.service.d/after-docker.conf
 printf '[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 <ADMIN_IPS, space-separated>\n' \
   | sudo tee /etc/fail2ban/jail.d/01-vpseal-ignoreip.local
 sudo systemctl daemon-reload && sudo systemctl enable --now fail2ban && sudo systemctl restart fail2ban
 ```
-**Why:** key-only SSH, no root login. fail2ban bans brute force on SSH (24 h) and on the websites (many
-4xx in Traefik's log, 1 h). The Traefik jail bans in `DOCKER-USER`, otherwise it would have no effect on
+**Why:** key-only SSH, no root login. fail2ban bans brute force on SSH (24 h), on the websites (many
+4xx in Traefik's log, 1 h) and scanners asking for secret files or CMS paths (2 requests, 1 week). The Traefik jails ban in `DOCKER-USER`, otherwise it would have no effect on
 containers. Admin IPs are never banned.
 
 ### 7. VPN for the admin pages (WireGuard)
@@ -275,7 +275,7 @@ Clone each website into `/srv/website/<name>` and follow its README.
 | Name | Role | Used by |
 |---|---|---|
 | `secure-headers` | HSTS (preload), nosniff, frame deny, referrer, permissions policy | all |
-| `blocked-paths` | redirects `/.git`, `/.env`, `/wp-admin`… to `/` | all |
+| `blocked-paths` | answers 404 to scanner paths: hidden files (`/.env*`, `/.git`, `/.vscode`…), any `*.php`, secret/backup files (`*.env`, `*.sql`, `*.bak`, `*.key`…), CMS/admin tools (`wp-*`, `phpmyadmin`, `cgi-bin`, `vendor`…) | all |
 | `rate-limit` | 10 req/s, burst 20 per IP | all |
 | `compress` | gzip / brotli | websites |
 | `static-cache` | `Cache-Control: public, max-age=3600` | static websites |
@@ -338,7 +338,7 @@ free -h && df -h / && docker system df          # resources
 - Traefik and Dozzle reach Docker through a **read-only socket proxy** on an internal network.
 - Portainer is the only tool with full Docker access (root equivalent): started on demand only.
 - `exposedByDefault=false`: a container is public only if it opts in.
-- fail2ban on SSH and Traefik; key-only SSH, no root login; automatic security updates and reboots.
+- fail2ban on SSH and Traefik (general errors + a fast lane for scanners); key-only SSH, no root login; automatic security updates and reboots.
 - Secrets only in `.env` files (never committed) and encrypted backups.
 
 ## License

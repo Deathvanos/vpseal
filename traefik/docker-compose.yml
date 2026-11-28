@@ -98,10 +98,15 @@ services:
       - "traefik.http.middlewares.ip-whitelist.ipallowlist.sourcerange=${ADMIN_IPS:?missing in /srv/vpseal/.env}"
       # -------- BasicAuth (BASICAUTH_USERS)
       - "traefik.http.middlewares.auth.basicauth.users=${BASICAUTH_USERS:?missing in /srv/vpseal/.env}"
-      # -------- Block common malicious paths (the regex is matched against the FULL URL)
-      - "traefik.http.middlewares.blocked-paths.redirectregex.regex=(?i)^https?://[^/]+/(\\.git|\\.env|vendor|wp-admin|wp-login|phpmyadmin|server-status|config|debug)(/.*)?$"
-      - "traefik.http.middlewares.blocked-paths.redirectregex.replacement=/"
-      - "traefik.http.middlewares.blocked-paths.redirectregex.permanent=false"
+      # -------- Block scanner paths: the path is rewritten to /__blocked__, which no website serves,
+      #          so the scanner gets a plain 404 and the request never reaches a real file.
+      #          The 404 (logged with the original path) feeds fail2ban (jails "traefik" and "traefik-scan").
+      #          Blocked: hidden files (/.env*, /.git, /.vscode, /.aws...), any *.php, secret/backup extensions
+      #          (*.env, *.sql, *.bak, *.pem, *.key...), CMS/admin tools that do not exist here (wp-*, phpmyadmin,
+      #          adminer, cgi-bin, vendor, actuator, @vite...). Never blocked: /.well-known (Let's Encrypt).
+      #          ($$ = a literal $ for Docker Compose, \\ = a literal \ in YAML)
+      - "traefik.http.middlewares.blocked-paths.replacepathregex.regex=(?i)^.*(/\\.(env|git|svn|hg|bzr|aws|ssh|vscode|idea|docker|npmrc|htaccess|htpasswd|ds_store)|\\.php[0-9]?(/|$$)|\\.(env|sql|bak|old|orig|swp|ini|pem|key|ppk|sqlite3?)$$|/(wp-admin|wp-content|wp-includes|wp-json|wp-login|xmlrpc|phpmyadmin|pma|adminer|cgi-bin|vendor|server-status|server-info|actuator|@vite|_profiler|telescope|debug)(/|$$)).*$$"
+      - "traefik.http.middlewares.blocked-paths.replacepathregex.replacement=/__blocked__"
       # -------- Rate limit
       - "traefik.http.middlewares.rate-limit.ratelimit.average=10"
       - "traefik.http.middlewares.rate-limit.ratelimit.burst=20"
