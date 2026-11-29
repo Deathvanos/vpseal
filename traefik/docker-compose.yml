@@ -90,6 +90,14 @@ services:
       - "traefik.http.middlewares.secure-headers.headers.stsPreload=true"
       - "traefik.http.middlewares.secure-headers.headers.stsSeconds=31536000"
       - "traefik.http.middlewares.secure-headers.headers.permissionsPolicy=camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+      - "traefik.http.middlewares.secure-headers.headers.customResponseHeaders.Cross-Origin-Opener-Policy=same-origin"
+      - "traefik.http.middlewares.secure-headers.headers.customResponseHeaders.Cross-Origin-Resource-Policy=same-site"
+      # empty value = header removed (do not advertise "nginx/1.31.x")
+      - "traefik.http.middlewares.secure-headers.headers.customResponseHeaders.Server="
+      # -------- Content-Security-Policy for the static websites (shore, island) and their error pages.
+      #          Scripts: only files from the site itself + the inline scripts of errors/html (by hash).
+      #          If you edit a <script> in errors/html, recompute its hash (see vpseal README → Maintenance).
+      - "traefik.http.middlewares.static-csp.headers.contentSecurityPolicy=default-src 'none'; script-src 'self' 'sha256-+o4aR2L9xM8oBDbUu5M6+Vdl3Aq6JFLNVLVyRtUla5w=' 'sha256-/5LdOZNqfQ0iboBpVnc+E1dE8ztf5UBLYYh9WpcvGgs=' 'sha256-qALcPaTdwAwcaeUUjjiOmDEn7HT3+05GBg1M9Iof7Wc='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
       # -------- Public cache for static websites (kept out of secure-headers: never on admin pages)
       - "traefik.http.middlewares.static-cache.headers.customResponseHeaders.Cache-Control=public, max-age=3600"
       # -------- Admin pages: no cache

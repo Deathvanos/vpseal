@@ -204,7 +204,7 @@
     </div>
 
     <div class="actions">
-      <a href="javascript:location.reload()" class="btn btn-primary">↻ Réessayer</a>
+      <a href="" class="btn btn-primary">↻ Réessayer</a>
       <a href="/" class="btn">↩ Accueil</a>
     </div>
 
@@ -216,6 +216,6 @@
   <script>
     document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19) + ' UTC';
   </script>
-  <script>document.getElementById('host').textContent = location.hostname.toUpperCase();</script>
+  <script>document.getElementById('host').textContent = location.hostname.toUpperCase();document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){if(history.length>1){e.preventDefault();history.back();}});});</script>
 </body>
 </html>

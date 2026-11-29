@@ -280,6 +280,7 @@ Clone each website into `/srv/website/<name>` and follow its README.
 | `rate-limit` | 10 req/s, burst 20 per IP | all |
 | `compress` | gzip / brotli | websites |
 | `static-cache` | `Cache-Control: public, max-age=3600` | static websites |
+| `static-csp` | strict Content-Security-Policy: scripts only from the site's own files + the error pages' inline scripts (by hash), Google Fonts allowed | static websites (no inline scripts) |
 | `errors@docker` | custom error pages | websites |
 | `ip-whitelist`, `auth`, `no-robots`, `no-cache` | admin access | admin tools |
 
@@ -315,6 +316,7 @@ minor upgrade.
 | Use Portainer | `scripts/up.sh --admin portainer`, then `docker compose down` in its folder when done |
 | Add / remove a VPN device | `sudo host/wireguard/add-peer.sh <name>` / `--remove <name>` |
 | Change admin IPs or password | edit `.env`, then `scripts/up.sh` and `sudo scripts/init-host.sh` (fail2ban whitelist) |
+| Edit a `<script>` in `errors/html` | recompute the CSP hashes and update `static-csp` in `traefik/docker-compose.yml`: in `/srv/vpseal`, run `python3 -c "import re,hashlib,base64,glob;print(sorted({\"'sha256-\"+base64.b64encode(hashlib.sha256(m.encode()).digest()).decode()+\"'\" for f in glob.glob('errors/html/*.html') for m in re.findall(r'<script>(.*?)</script>',open(f,encoding='utf-8').read(),re.S)}))"` |
 | Apply a change of `host/` | `sudo scripts/init-host.sh` (only changed files are rewritten) |
 | Patch images now | `sudo scripts/update.sh` (log: `/var/vpseal/log/update.log`) |
 | Back up now | `sudo scripts/backup.sh` (log: `/var/vpseal/log/backup.log`) |

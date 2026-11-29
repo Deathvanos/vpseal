@@ -234,6 +234,6 @@
       }
     }, 1000);
   </script>
-  <script>document.getElementById('host').textContent = location.hostname.toUpperCase();</script>
+  <script>document.getElementById('host').textContent = location.hostname.toUpperCase();document.querySelectorAll('[data-back]').forEach(function(a){a.addEventListener('click',function(e){if(history.length>1){e.preventDefault();history.back();}});});</script>
 </body>
 </html>
