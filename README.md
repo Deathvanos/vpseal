@@ -280,7 +280,7 @@ Clone each website into `/srv/website/<name>` and follow its README.
 | `rate-limit` | 10 req/s, burst 20 per IP | all |
 | `compress` | gzip / brotli | websites |
 | `static-cache` | `Cache-Control: public, max-age=3600` | static websites |
-| `static-csp` | strict Content-Security-Policy: scripts only from the site's own files + the error pages' inline scripts (by hash), Google Fonts allowed | static websites (no inline scripts) |
+| `static-csp` | strict Content-Security-Policy: scripts only from the site's own files + the error pages' inline scripts (by hash), fonts self-hosted (no request to Google or any other site) | static websites (no inline scripts) |
 | `errors@docker` | custom error pages | websites |
 | `ip-whitelist`, `auth`, `no-robots`, `no-cache` | admin access | admin tools |
 
